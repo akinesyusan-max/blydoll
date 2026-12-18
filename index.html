@@ -1,3 +1,10 @@
+เพิ่มสวิตช์เปิด-ปิดปุ่มลิงก์เครดิตเก่าในหน้าแอดมิน (ทั้งปุ่มหลักและปุ่มเพิ่มเติมรายอัน) พร้อมระบบเล่นเพลงจากลิงก์โดยตรงแบบไม่ต้องแปลงไฟล์ (รองรับไฟล์เสียงตรง .mp3/.ogg/.wav/.m4a ผ่าน <audio> และลิงก์ YouTube แบบฝังเล่นในเว็บ) เรียบร้อยแล้วค่ะ
+สิ่งที่เพิ่มเข้ามา
+ * เปิด-ปิดลิงก์เก่าในหน้าแอดมิน (#admin-sub-links): เพิ่มเช็กบ็อกซ์เปิด/ปิดปุ่มเครดิตเก่าหลัก และสวิตช์เปิด/ปิดแยกตามปุ่มลิงก์เพิ่มเติม
+ * เครื่องเล่นเพลงจากลิงก์ (ไม่ต้องแปลงไฟล์):
+   * วางลิงก์ไฟล์เสียงตรง (เช่น .mp3, .m4a, .ogg, .wav) หรือลิงก์ YouTube ได้เลย
+   * มีปุ่ม เล่น / หยุด ขนาดกะทัดรัดในส่วนหัวของเว็บ และตั้งค่าเพลง/ระดับเสียง/เปิด-ปิดได้จากหน้าแอดมิน (แท็บ เพลง)
+   * รองรับการสำรอง/นำเข้าผ่าน JSON (settings.music และ settings.legacyCreditsEnabled)
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -146,16 +153,37 @@
                 </div>
                 <div class="min-w-0">
                     <h1 id="store-name-display" class="font-medium text-base tracking-wide text-ink leading-tight truncate">doltiarce ドチ</h1>
-                    <p id="store-tagline-display" class="text-[11px] text-inkLight mt-0.5 truncate max-w-[215px]">เช็คเครดิต &amp; รีวิวจากลูกค้า ♡</p>
+                    <p id="store-tagline-display" class="text-[11px] text-inkLight mt-0.5 truncate max-w-[195px]">เช็คเครดิต &amp; รีวิวจากลูกค้า ♡</p>
                 </div>
             </div>
 
-            <button type="button" onclick="openAdminGate()" title="จัดการเครดิต / สีธีม / ลิงก์" class="btn-bouncy btn-gradient-pill px-3 h-9 rounded-full border flex items-center gap-1.5 text-[11px] font-medium shrink-0">
-                <span>✦</span>
-                <span>หลังบ้าน</span>
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                    type="button"
+                    id="header-music-btn"
+                    onclick="toggleMusicPlayback()"
+                    title="เล่น/หยุดเพลง"
+                    class="hidden btn-bouncy w-9 h-9 rounded-full bg-white border border-dusty text-ink flex items-center justify-center text-xs shadow-2xs"
+                >
+                    <span id="header-music-icon">♪</span>
+                </button>
+                <button type="button" onclick="openAdminGate()" title="จัดการเครดิต / สีธีม / ลิงก์" class="btn-bouncy btn-gradient-pill px-3 h-9 rounded-full border flex items-center gap-1.5 text-[11px] font-medium">
+                    <span>✦</span>
+                    <span>หลังบ้าน</span>
+                </button>
+            </div>
         </div>
     </header>
+
+    <!-- เครื่องเล่นเพลงซ่อน (สำหรับไฟล์เสียงตรง) + กล่อง YouTube แบบย่อ -->
+    <audio id="bg-audio-player" loop preload="none"></audio>
+    <div id="yt-music-embed-wrap" class="hidden px-4 pt-2">
+        <div class="bg-white rounded-2xl p-2 border border-dusty flex items-center justify-between gap-2 text-[11px]">
+            <span id="music-now-playing-label" class="truncate text-ink">♪ กำลังเล่นเพลง</span>
+            <button type="button" onclick="toggleMusicPlayback()" class="px-2.5 py-1 rounded-full bg-blush text-ink text-[10px] shrink-0">หยุด</button>
+        </div>
+        <iframe id="yt-music-iframe" class="hidden w-full h-16 rounded-xl mt-1.5 border border-dusty/60" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
 
     <!-- ==================== MAIN ==================== -->
     <main class="flex-1 px-4 pt-4">
@@ -298,9 +326,10 @@
             </div>
 
             <!-- แท็บย่อยหลังบ้าน -->
-            <div class="bg-white p-1.5 rounded-full border border-dusty grid grid-cols-4 gap-1 text-[11px]">
+            <div class="bg-white p-1.5 rounded-full border border-dusty grid grid-cols-5 gap-1 text-[10.5px]">
                 <button type="button" onclick="switchAdminSubTab('credits')" data-atab="credits" class="a-sub-btn btn-gradient-pill py-2 rounded-full font-medium">เครดิต</button>
                 <button type="button" onclick="switchAdminSubTab('links')" data-atab="links" class="a-sub-btn py-2 rounded-full font-medium text-inkLight">ลิงก์เก่า</button>
+                <button type="button" onclick="switchAdminSubTab('music')" data-atab="music" class="a-sub-btn py-2 rounded-full font-medium text-inkLight">เพลง</button>
                 <button type="button" onclick="switchAdminSubTab('contact')" data-atab="contact" class="a-sub-btn py-2 rounded-full font-medium text-inkLight">คอนแทค</button>
                 <button type="button" onclick="switchAdminSubTab('theme')" data-atab="theme" class="a-sub-btn py-2 rounded-full font-medium text-inkLight">สีธีม</button>
             </div>
@@ -332,7 +361,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="set-footer-brand" placeholder="ชื่อท้ายเว็บ (เช่น dolmiesoru)" class="text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
+                        <input type="text" id="set-footer-brand" placeholder="ชื่อท้ายเว็บ (เช่น Yai norika)" class="text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
                         <input type="text" id="set-footer-note" placeholder="ข้อความท้ายเว็บ" class="text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
                     </div>
 
@@ -387,7 +416,13 @@
             <!-- แท็บ 2: ปุ่มเครดิตเก่า & เพิ่มปุ่มลิงก์ -->
             <div id="admin-sub-links" class="hidden space-y-3">
                 <div class="bg-white rounded-3xl p-4 border border-dusty space-y-2.5">
-                    <h3 class="text-xs font-semibold text-ink">ปุ่มเครดิตเก่าหลัก ♡</h3>
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-ink">ปุ่มเครดิตเก่าหลัก ♡</h3>
+                        <label class="flex items-center gap-1.5 text-[11px] text-ink cursor-pointer">
+                            <input type="checkbox" id="cr-legacy-enabled-input" class="accent-mauve rounded">
+                            <span>เปิดใช้งาน</span>
+                        </label>
+                    </div>
                     <input type="text" id="cr-legacy-btn-label-input" placeholder="ข้อความปุ่มเครดิตเก่า" class="w-full text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
                     <input type="url" id="cr-legacy-url-input" placeholder="https://..." class="w-full text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
                     <button type="button" onclick="adminSaveLegacyMainLink()" class="w-full btn-bouncy btn-gradient-pill text-xs font-medium py-2.5 rounded-full">
@@ -406,7 +441,40 @@
                 </div>
             </div>
 
-            <!-- แท็บ 3: จัดการปุ่มและลิงก์คอนแทคมุมขวาล่าง -->
+            <!-- แท็บ 3: เพลงประกอบ (วางลิงก์เล่นได้เลยไม่ต้องแปลงไฟล์) -->
+            <div id="admin-sub-music" class="hidden space-y-3">
+                <div class="bg-white rounded-3xl p-4 border border-dusty space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-ink">เพลงประกอบเว็บ ♪</h3>
+                        <label class="flex items-center gap-1.5 text-[11px] text-ink cursor-pointer">
+                            <input type="checkbox" id="music-enabled-input" class="accent-mauve rounded">
+                            <span>แสดงปุ่มเพลง</span>
+                        </label>
+                    </div>
+                    <input type="text" id="music-title-input" placeholder="ชื่อเพลง (เช่น Pastel Cafe BGM)" class="w-full text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
+                    <input type="url" id="music-url-input" placeholder="วางลิงก์ .mp3 / .m4a / .ogg หรือลิงก์ YouTube..." class="w-full text-xs bg-canvas border border-dusty rounded-xl px-3 py-2 focus:outline-none">
+                    <div>
+                        <div class="flex justify-between text-[10px] text-inkLight mb-1">
+                            <span>ระดับเสียง (ไฟล์เสียงตรง)</span>
+                            <span id="music-volume-val">60%</span>
+                        </div>
+                        <input type="range" min="0" max="100" id="music-volume-input" oninput="document.getElementById('music-volume-val').textContent = this.value + '%'" class="w-full accent-mauve cursor-pointer">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="adminSaveMusicSettings()" class="flex-1 btn-bouncy btn-gradient-pill text-xs font-medium py-2.5 rounded-full">
+                            บันทึกเพลง ✧
+                        </button>
+                        <button type="button" onclick="toggleMusicPlayback()" class="bg-canvas text-ink border border-dusty text-xs px-4 py-2.5 rounded-full">
+                            ทดลองเล่น/หยุด
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-inkLight leading-relaxed">
+                        รองรับลิงก์ไฟล์เสียงตรง (.mp3, .m4a, .ogg, .wav) และลิงก์ YouTube โดยไม่ต้องแปลงไฟล์เองค่ะ
+                    </p>
+                </div>
+            </div>
+
+            <!-- แท็บ 4: จัดการปุ่มและลิงก์คอนแทคมุมขวาล่าง -->
             <div id="admin-sub-contact" class="hidden space-y-3">
                 <div class="bg-white rounded-3xl p-4 border border-dusty space-y-2.5">
                     <div class="flex items-center justify-between">
@@ -472,7 +540,7 @@
                 </div>
             </div>
 
-            <!-- แท็บ 4: แก้ไขสีทุกจุดในเว็บ -->
+            <!-- แท็บ 5: แก้ไขสีทุกจุดในเว็บ -->
             <div id="admin-sub-theme" class="hidden space-y-3">
                 <div class="bg-white rounded-3xl p-4 border border-dusty space-y-3">
                     <div class="flex items-center justify-between border-b border-blush pb-2">
@@ -687,8 +755,8 @@
 
     <!-- ==================== FOOTER ==================== -->
     <footer class="mt-8 px-4 pt-3 pb-2 text-center select-none">
-        <p id="footer-brand-display" class="font-serif text-base tracking-wide text-ink leading-snug">dolmiesoru</p>
-        <p id="footer-note-display" class="text-[11px] text-inkLight mt-0.5 leading-relaxed">เทมเพลตตัวอย่างในคอร์ส </p>
+        <p id="footer-brand-display" class="font-serif text-base tracking-wide text-ink leading-snug">Yai norika</p>
+        <p id="footer-note-display" class="text-[11px] text-inkLight mt-0.5 leading-relaxed">ระบบตัวอย่าง (Demo Version) · ข้อมูลถูกจำลองไว้ในเบราว์เซอร์ของคุณ</p>
     </footer>
 </div>
 
@@ -885,16 +953,25 @@
         ]
     };
 
+    const DEFAULT_MUSIC = {
+        enabled: false,
+        title: 'เพลงประกอบร้าน ♪',
+        url: '',
+        volume: 60
+    };
+
     const DEFAULT_DATA = {
         settings: {
             storeName: 'doltiarce ドチ',
             tagline: 'เช็คเครดิต & รีวิวจากลูกค้า ♡',
-            footerBrand: 'dolmiesoru',
-            footerNote: 'เทมเพลตคอร์ส dolmiesoru ',
+            footerBrand: 'Yai norika',
+            footerNote: 'ระบบตัวอย่าง (Demo Version) · ข้อมูลถูกจำลองไว้ในเบราว์เซอร์ของคุณ',
             creditsHeroPhoto: '',
+            legacyCreditsEnabled: true,
             legacyCreditsBtnLabel: 'เครดิตเก่า (เปิดลิงก์)',
             legacyCreditsUrl: 'https://example.com',
             extraLegacyLinks: [],
+            music: { ...DEFAULT_MUSIC },
             contact: { ...DEFAULT_CONTACT, links: DEFAULT_CONTACT.links.map(x => ({ ...x })) },
             logoBase64: '',
             profileFrameBase64: '',
@@ -922,6 +999,7 @@
         editReviewRating: 5,
         tempReviewPhotoBase64: '',
         tempAdminCreditPhotoBase64: '',
+        isMusicPlaying: false,
         isAdminLoggedIn: sessionStorage.getItem('credits_admin_logged_in') === 'true'
     };
 
@@ -943,6 +1021,11 @@
     function sanitizeExternalUrl(url) {
         const trimmed = String(url ?? '').trim();
         return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+    }
+
+    function extractYouTubeId(url) {
+        const m = String(url ?? '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+        return m ? m[1] : '';
     }
 
     function renderIconSvg(iconKey, className = 'w-6 h-6') {
@@ -999,7 +1082,11 @@
                     settings: {
                         ...DEFAULT_DATA.settings,
                         ...(stored.settings || {}),
-                        extraLegacyLinks: Array.isArray(stored.settings?.extraLegacyLinks) ? stored.settings.extraLegacyLinks : [],
+                        legacyCreditsEnabled: stored.settings?.legacyCreditsEnabled !== false,
+                        extraLegacyLinks: Array.isArray(stored.settings?.extraLegacyLinks)
+                            ? stored.settings.extraLegacyLinks.map(x => ({ ...x, enabled: x.enabled !== false }))
+                            : [],
+                        music: { ...DEFAULT_MUSIC, ...(stored.settings?.music || {}) },
                         contact: {
                             ...DEFAULT_CONTACT,
                             ...(stored.settings?.contact || {}),
@@ -1127,7 +1214,90 @@
         setReviewRating(5);
         renderCreditsView();
         renderFloatingContactButton();
+        syncMusicUi();
     };
+
+    function syncMusicUi() {
+        const m = { ...DEFAULT_MUSIC, ...(db.settings.music || {}) };
+        const btn = document.getElementById('header-music-btn');
+        const safeUrl = sanitizeExternalUrl(m.url);
+        if (!m.enabled || !safeUrl) {
+            btn.classList.add('hidden');
+            stopMusicPlayback();
+            return;
+        }
+        btn.classList.remove('hidden');
+        document.getElementById('music-now-playing-label').textContent = `♪ ${m.title || 'เพลงประกอบร้าน'}`;
+        document.getElementById('header-music-icon').textContent = uiState.isMusicPlaying ? '❚❚' : '♪';
+    }
+
+    function stopMusicPlayback() {
+        const audio = document.getElementById('bg-audio-player');
+        audio.pause();
+        const wrap = document.getElementById('yt-music-embed-wrap');
+        const iframe = document.getElementById('yt-music-iframe');
+        iframe.src = '';
+        iframe.classList.add('hidden');
+        wrap.classList.add('hidden');
+        uiState.isMusicPlaying = false;
+        document.getElementById('header-music-icon').textContent = '♪';
+    }
+
+    async function toggleMusicPlayback() {
+        const m = { ...DEFAULT_MUSIC, ...(db.settings.music || {}) };
+        const safeUrl = sanitizeExternalUrl(m.url);
+        if (!safeUrl) return showToast('ยังไม่ได้วางลิงก์เพลงค่ะ ♪');
+
+        if (uiState.isMusicPlaying) {
+            stopMusicPlayback();
+            return;
+        }
+
+        const ytId = extractYouTubeId(safeUrl);
+        const audio = document.getElementById('bg-audio-player');
+        const wrap = document.getElementById('yt-music-embed-wrap');
+        const iframe = document.getElementById('yt-music-iframe');
+
+        if (ytId) {
+            audio.pause();
+            wrap.classList.remove('hidden');
+            iframe.classList.remove('hidden');
+            iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&loop=1&playlist=${encodeURIComponent(ytId)}`;
+            uiState.isMusicPlaying = true;
+            document.getElementById('header-music-icon').textContent = '❚❚';
+            return;
+        }
+
+        iframe.src = '';
+        iframe.classList.add('hidden');
+        wrap.classList.remove('hidden');
+        audio.volume = Math.max(0, Math.min(1, (Number(m.volume) || 60) / 100));
+        if (audio.src !== safeUrl) audio.src = safeUrl;
+        try {
+            await audio.play();
+            uiState.isMusicPlaying = true;
+            document.getElementById('header-music-icon').textContent = '❚❚';
+        } catch {
+            showToast('ไม่สามารถเล่นไฟล์เสียงจากลิงก์นี้ได้ค่ะ');
+        }
+    }
+
+    async function adminSaveMusicSettings() {
+        const url = document.getElementById('music-url-input').value.trim();
+        if (url && !sanitizeExternalUrl(url)) {
+            return showToast('ลิงก์เพลงต้องขึ้นต้นด้วย http:// หรือ https:// ค่ะ');
+        }
+        db.settings.music = {
+            enabled: document.getElementById('music-enabled-input').checked,
+            title: document.getElementById('music-title-input').value.trim() || 'เพลงประกอบร้าน ♪',
+            url,
+            volume: Number(document.getElementById('music-volume-input').value) || 60
+        };
+        document.getElementById('bg-audio-player').volume = db.settings.music.volume / 100;
+        await saveDatabase();
+        syncMusicUi();
+        showToast('บันทึกเพลงเรียบร้อยแล้วค่ะ ♪');
+    }
 
     function renderFloatingContactButton() {
         const btn = document.getElementById('floating-contact-btn');
@@ -1442,17 +1612,18 @@
 
     function renderLegacyLinks() {
         const wrap = document.getElementById('legacy-links-container');
+        const mainEnabled = db.settings.legacyCreditsEnabled !== false;
         const mainUrl = sanitizeExternalUrl(db.settings.legacyCreditsUrl) || 'https://example.com';
         const mainLabel = db.settings.legacyCreditsBtnLabel || DEFAULT_DATA.settings.legacyCreditsBtnLabel;
-        const extras = Array.isArray(db.settings.extraLegacyLinks) ? db.settings.extraLegacyLinks : [];
+        const extras = (Array.isArray(db.settings.extraLegacyLinks) ? db.settings.extraLegacyLinks : []).filter(x => x.enabled !== false);
 
-        const mainHtml = `
+        const mainHtml = mainEnabled ? `
             <a href="${escapeHtml(mainUrl)}" target="_blank" rel="noopener noreferrer" class="btn-bouncy btn-gradient-pill w-full py-3 px-4 rounded-full border text-xs font-medium flex items-center justify-center gap-2 shadow-2xs">
                 <span>♡</span>
                 <span>${escapeHtml(mainLabel)}</span>
                 <span>↗</span>
             </a>
-        `;
+        ` : '';
 
         const extrasHtml = extras.map(item => {
             const safe = sanitizeExternalUrl(item.url);
@@ -1590,7 +1761,11 @@
                     settings: {
                         ...DEFAULT_DATA.settings,
                         ...(parsed.settings || {}),
-                        extraLegacyLinks: Array.isArray(parsed.settings?.extraLegacyLinks) ? parsed.settings.extraLegacyLinks : [],
+                        legacyCreditsEnabled: parsed.settings?.legacyCreditsEnabled !== false,
+                        extraLegacyLinks: Array.isArray(parsed.settings?.extraLegacyLinks)
+                            ? parsed.settings.extraLegacyLinks.map(x => ({ ...x, enabled: x.enabled !== false }))
+                            : [],
+                        music: { ...DEFAULT_MUSIC, ...(parsed.settings?.music || {}) },
                         contact: {
                             ...DEFAULT_CONTACT,
                             ...(parsed.settings?.contact || {}),
@@ -1605,6 +1780,7 @@
                 await saveDatabase();
                 renderCreditsView();
                 renderFloatingContactButton();
+                syncMusicUi();
                 renderAdminCredits();
                 renderAdminExtraLinks();
                 renderAdminContactLinks();
@@ -1654,7 +1830,7 @@
     }
 
     function switchAdminSubTab(tabName) {
-        ['credits', 'links', 'contact', 'theme'].forEach(name => {
+        ['credits', 'links', 'music', 'contact', 'theme'].forEach(name => {
             document.getElementById(`admin-sub-${name}`).classList.toggle('hidden', name !== tabName);
         });
         document.querySelectorAll('.a-sub-btn').forEach(btn => {
@@ -1672,9 +1848,17 @@
         document.getElementById('set-tagline').value = db.settings.tagline || '';
         document.getElementById('set-footer-brand').value = db.settings.footerBrand || DEFAULT_DATA.settings.footerBrand;
         document.getElementById('set-footer-note').value = db.settings.footerNote || DEFAULT_DATA.settings.footerNote;
+        document.getElementById('cr-legacy-enabled-input').checked = db.settings.legacyCreditsEnabled !== false;
         document.getElementById('cr-legacy-btn-label-input').value = db.settings.legacyCreditsBtnLabel || '';
         document.getElementById('cr-legacy-url-input').value = db.settings.legacyCreditsUrl || '';
         document.getElementById('set-admin-pin').value = db.settings.adminPin || '1234';
+
+        const m = { ...DEFAULT_MUSIC, ...(db.settings.music || {}) };
+        document.getElementById('music-enabled-input').checked = Boolean(m.enabled);
+        document.getElementById('music-title-input').value = m.title || '';
+        document.getElementById('music-url-input').value = m.url || '';
+        document.getElementById('music-volume-input').value = Number(m.volume) || 60;
+        document.getElementById('music-volume-val').textContent = `${Number(m.volume) || 60}%`;
 
         const c = { ...DEFAULT_CONTACT, ...(db.settings.contact || {}) };
         document.getElementById('contact-enabled-input').checked = Boolean(c.enabled);
@@ -1749,8 +1933,10 @@
     }
 
     async function adminSaveLegacyMainLink() {
+        const enabledVal = document.getElementById('cr-legacy-enabled-input').checked;
         const labelVal = document.getElementById('cr-legacy-btn-label-input').value.trim();
         const urlVal = document.getElementById('cr-legacy-url-input').value.trim();
+        db.settings.legacyCreditsEnabled = enabledVal;
         db.settings.legacyCreditsBtnLabel = labelVal || DEFAULT_DATA.settings.legacyCreditsBtnLabel;
         if (urlVal && !sanitizeExternalUrl(urlVal)) {
             return showToast('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https:// ค่ะ');
@@ -1769,7 +1955,7 @@
             return showToast('กรุณากรอกชื่อปุ่มและลิงก์ http:// หรือ https:// ค่ะ');
         }
         if (!Array.isArray(db.settings.extraLegacyLinks)) db.settings.extraLegacyLinks = [];
-        db.settings.extraLegacyLinks.push({ id: `lnk-${Date.now()}`, label, url });
+        db.settings.extraLegacyLinks.push({ id: `lnk-${Date.now()}`, label, url, enabled: true });
 
         document.getElementById('extra-link-label').value = '';
         document.getElementById('extra-link-url').value = '';
@@ -1778,6 +1964,16 @@
         renderCreditsView();
         renderAdminExtraLinks();
         showToast('เพิ่มปุ่มลิงก์แล้วค่ะ ♡');
+    }
+
+    async function adminToggleExtraLink(id) {
+        const list = db.settings.extraLegacyLinks || [];
+        const item = list.find(x => x.id === id);
+        if (!item) return;
+        item.enabled = item.enabled === false;
+        await saveDatabase();
+        renderCreditsView();
+        renderAdminExtraLinks();
     }
 
     async function adminDeleteExtraLink(id) {
@@ -1794,15 +1990,20 @@
             wrap.innerHTML = `<p class="text-[11px] text-inkLight text-center">ยังไม่มีปุ่มลิงก์เพิ่มเติมค่ะ</p>`;
             return;
         }
-        wrap.innerHTML = list.map(item => `
+        wrap.innerHTML = list.map(item => {
+            const isOn = item.enabled !== false;
+            return `
             <div class="bg-canvas rounded-2xl p-2.5 border border-dusty flex items-center justify-between gap-2 text-xs">
                 <div class="min-w-0">
                     <p class="font-medium text-ink truncate">${escapeHtml(item.label)}</p>
                     <p class="text-[10px] text-inkLight truncate">${escapeHtml(item.url)}</p>
                 </div>
-                <button type="button" onclick="adminDeleteExtraLink('${escapeHtml(item.id)}')" class="text-mauve px-2 shrink-0">✕</button>
-            </div>
-        `).join('');
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="adminToggleExtraLink('${escapeHtml(item.id)}')" class="text-[10px] px-2 py-0.5 rounded-full border ${isOn ? 'bg-blush text-ink border-dusty' : 'bg-white text-inkLight border-dusty'}">${isOn ? 'เปิด' : 'ปิด'}</button>
+                    <button type="button" onclick="adminDeleteExtraLink('${escapeHtml(item.id)}')" class="text-mauve px-1.5">✕</button>
+                </div>
+            </div>`;
+        }).join('');
     }
 
     async function adminAddCredit() {
@@ -1899,3 +2100,4 @@
 </script>
 </body>
 </html>
+
